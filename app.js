@@ -151,13 +151,20 @@
   }
 
   // ───────── 首页 ─────────
-  const kindName = { p: "古诗", c: "经典" };
+  const kindName = { p: "古诗", c: "经典", r: "共振" };
   const fmtD = (d) => d.slice(5).replace("-", "·");
   function dayStr(off = 0) { const t = new Date(); t.setDate(t.getDate() + off); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; }
   const todayStr = () => dayStr(0);
   function latest(k) { return ITEMS.find((x) => x.k === k); }
   function card(x) {
     if (!x) return `<div class="card"><div class="kind">暂无</div></div>`;
+    if (x.k === "r") {          // 周更：超过 8 天没新的才提示
+      const stale = x.d < dayStr(-8) ? `<div class="stale">最近一期是 ${fmtD(x.d)} 那周的，之后还没更新</div>` : "";
+      const mon = new Date(x.d + "T00:00:00"); mon.setDate(mon.getDate() - 6);
+      const from = `${String(mon.getMonth() + 1).padStart(2, "0")}·${String(mon.getDate()).padStart(2, "0")}`;
+      return `<a class="card r" href="#/r/${x.id}"><div class="kind">本周共振 · ${esc(x.wk)} · ${from}–${fmtD(x.d)}</div>
+        <ol class="rs">${(x.rs || []).map((t) => `<li>${esc(t)}</li>`).join("")}</ol>${stale}</a>`;
+    }
     const stale = x.d < dayStr(-1) ? `<div class="stale">最近一篇是 ${fmtD(x.d)} 的，之后还没更新</div>` : "";
     if (x.k === "p") {
       const verse = (x.poem || "").split("\n").slice(0, 4).join("\n");
@@ -172,13 +179,13 @@
   function renderHome() {
     const v = $("#view");
     const now = new Date(), wk = "日一二三四五六"[now.getDay()];
-    v.innerHTML = `<header class="mast"><h1>晨读</h1><div class="motto">每日古诗词 · 每日经典精读</div>
+    v.innerHTML = `<header class="mast"><h1>晨读</h1><div class="motto">每日古诗词 · 每日经典精读 · 每周跨域共振</div>
         <div class="dateline"><span>${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 星期${wk}</span>
-        <span>古诗 ${MAN.counts.p} · 经典 ${MAN.counts.c}</span></div></header>
-      <section class="today">${card(latest("p"))}${card(latest("c"))}</section>
+        <span>古诗 ${MAN.counts.p} · 经典 ${MAN.counts.c}${MAN.counts.r ? ` · 共振 ${MAN.counts.r} 期` : ""}</span></div></header>
+      <section class="today">${card(latest("p"))}${card(latest("c"))}${latest("r") ? card(latest("r")) : ""}</section>
       <h2 class="sec">日历<small>每格一天</small></h2><div class="heat" id="heat"></div><div class="legend" id="legend"></div>
       <h2 class="sec">往期目录</h2>
-      <div class="tabs" id="tabs">${["all", "p", "c"].map((t) => `<button data-t="${t}" class="${state.tab === t ? "on" : ""}">${{ all: "全部", p: "古诗", c: "经典" }[t]}</button>`).join("")}</div>
+      <div class="tabs" id="tabs">${["all", "p", "c", "r"].map((t) => `<button data-t="${t}" class="${state.tab === t ? "on" : ""}">${{ all: "全部", p: "古诗", c: "经典", r: "共振" }[t]}</button>`).join("")}</div>
       <input class="search" id="q" type="search" placeholder="搜标题、作者、诗句、书名、主题…" value="${esc(state.q)}">
       <div class="filters" id="filters"></div>
       <div class="count" id="count"></div><ul class="list" id="list"></ul><button class="more" id="more" hidden>加载更多</button>`;
@@ -200,7 +207,7 @@
     }).join("");
     box.onchange = (e) => { const k = e.target.dataset.k; state.f[k] = e.target.value || undefined; state.shown = 60; renderList(); };
   }
-  function hay(x) { return [x.t, x.a, x.dy, x.th, x.fm, x.poem, x.b, x.ch, x.cat, (x.tp || []).join(" "), x.d].join("\n"); }
+  function hay(x) { return [x.t, x.a, x.dy, x.th, x.fm, x.poem, x.b, x.ch, x.cat, (x.tp || []).join(" "), (x.rs || []).join(" "), (x.bk || []).join(" "), x.wk, x.d].join("\n"); }
   function filtered() {
     const q = state.q.toLowerCase();
     return pool().filter((x) => Object.entries(state.f).every(([k, v]) => !v || (x[k] || UNK) === v) && (!q || hay(x).toLowerCase().includes(q)));
@@ -221,8 +228,8 @@
     const xs = filtered();
     $("#count").textContent = `${xs.length} 篇`;
     $("#list").innerHTML = xs.slice(0, state.shown).map((x) => {
-      const sub = x.k === "p" ? `${x.a} · ${x.dy} · ${x.th} · ${x.fm}` : `${x.a} · ${x.cat}`;
-      const ttl = x.k === "p" ? x.t : `《${x.b}》${x.ch}`;
+      const sub = x.k === "p" ? `${x.a} · ${x.dy} · ${x.th} · ${x.fm}` : x.k === "r" ? (x.rs || []).join(" ／ ") : `${x.a} · ${x.cat}`;
+      const ttl = x.k === "p" ? x.t : x.k === "r" ? x.t : `《${x.b}》${x.ch}`;
       const rv = x.rv ? `<div class="rv">审读：${esc(x.rv)}</div>` : "";
       return `<li><a href="#/r/${x.id}"><span class="dt">${fmtD(x.d)}<br>${x.d.slice(0, 4)}</span>
         <span><span class="tag ${x.k}">${kindName[x.k]}</span><span class="t">${hl(ttl)}</span><div class="s">${hl(sub)}</div>${snippet(x)}${rv}</span></a></li>`;
@@ -232,8 +239,9 @@
 
   // ───────── 日历热力图（纯 SVG）─────────
   function renderHeat() {
-    const cnt = new Map(); ITEMS.forEach((x) => cnt.set(x.d, (cnt.get(x.d) || 0) + 1));
-    const dates = ITEMS.map((x) => x.d).sort(); if (!dates.length) return;
+    const DAILY = ITEMS.filter((x) => x.k !== "r");        // 日历只数日更；周报不占格
+    const cnt = new Map(); DAILY.forEach((x) => cnt.set(x.d, (cnt.get(x.d) || 0) + 1));
+    const dates = DAILY.map((x) => x.d).sort(); if (!dates.length) return;
     const start = new Date(dates[0] + "T00:00:00"); start.setDate(start.getDate() - start.getDay());
     const last = dates[dates.length - 1], end = new Date((last > todayStr() ? last : todayStr()) + "T00:00:00");
     const cs = 12, gap = 2, cells = []; let col = 0; const months = [];
@@ -270,6 +278,7 @@
   // Esc 键在正文里按下时，事件只到 iframe：转告外层关掉阅读器。
   const FRAME_JS = `<script>(function(){`
     + `document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;`
+    + `var go=a.getAttribute("data-go");if(go){e.preventDefault();parent.postMessage("chendu:go:"+go,"*");return;}`
     + `var h=a.getAttribute("href").trim();`
     + `if(h===""||h.charAt(0)==="#"){e.preventDefault();var id=h.slice(1);try{id=decodeURIComponent(id)}catch(_){}`
     + `var t=id&&(document.getElementById(id)||document.getElementsByName(id)[0]);`
@@ -290,7 +299,7 @@
     $("#reader").hidden = false; document.body.style.overflow = "hidden";
     if (!x) { $("#rTitle").textContent = "找不到这一篇"; $("#rPrev").disabled = $("#rNext").disabled = true; frame(""); return; }
     curId = id;
-    $("#rTitle").textContent = x.k === "p" ? x.t : `《${x.b}》`;
+    $("#rTitle").textContent = x.k === "c" ? `《${x.b}》` : x.t;
     const seq = ITEMS.filter((y) => y.k === x.k), i = seq.findIndex((y) => y.id === id);
     const prev = seq[i + 1], next = seq[i - 1];      // ITEMS 倒序：i+1 是更早的
     $("#rPrev").disabled = !prev; $("#rNext").disabled = !next;
@@ -308,7 +317,12 @@
   window.addEventListener("hashchange", (e) => { if (!/#\/r\//.test(e.oldURL)) inApp = true; });
   const escClose = () => { if (!$("#reader").hidden) $("#rBack").click(); };
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") escClose(); });
-  window.addEventListener("message", (e) => { if (e.data === "chendu:esc" && e.source === $("#rFrame").contentWindow) escClose(); });
+  window.addEventListener("message", (e) => {
+    if (e.source !== $("#rFrame").contentWindow || typeof e.data !== "string") return;
+    if (e.data === "chendu:esc") escClose();
+    const m = /^chendu:go:([a-z]\d{8}[a-z]?)$/.exec(e.data);      // 共振页「本周原篇」→ 跳到那一篇（可后退回来）
+    if (m && BYID.has(m[1])) location.hash = `#/r/${m[1]}`;
+  });
   $("#rShare").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(location.href); toast("链接已复制（打开仍需密码）"); } catch { toast(location.href); }
   });

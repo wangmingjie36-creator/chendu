@@ -73,6 +73,12 @@ h2.sec small{font-weight:400;letter-spacing:.1em;color:var(--mut);margin-left:au
 .card.p .verse::first-letter{float:left;font:900 3.1em/1 var(--serif);margin:.08em .12em 0 0;color:var(--acc)}
 .card.c .verse{font-size:16px;line-height:1.8}
 .card .stale{font:12px var(--sans);color:var(--acc);margin-top:8px}
+/* 本周共振：横跨两栏的一条 */
+.today .card.r{grid-column:1/-1;border-top:1px solid var(--line);border-left:0;padding:14px 0 18px}
+@media(min-width:640px){.today .card.r{border-left:0;padding-left:0}}
+.card.r .rs{margin:10px 0 0;padding-left:1.4em;font:600 17px/1.7 var(--serif)}
+.card.r .rs li{margin:2px 0}
+.card.r .rs li::marker{color:var(--acc);font-family:var(--sans);font-size:.8em}
 
 /* 日历 */
 .heat{overflow-x:auto;padding-bottom:4px}
@@ -96,6 +102,7 @@ h2.sec small{font-weight:400;letter-spacing:.1em;color:var(--mut);margin-left:au
 .list .s{font:13px var(--sans);color:var(--mut);margin-top:2px}
 .list .tag{display:inline-block;font:600 11px var(--sans);letter-spacing:.15em;margin-right:8px;color:var(--acc);vertical-align:2px}
 .list .tag.c{color:var(--mut)}
+.list .tag.r{color:var(--acc);opacity:.75}
 .list .rv{font:12px var(--sans);color:var(--acc)}
 .more{display:block;margin:18px auto;padding:8px 24px;border:1px solid var(--rule);font:13px var(--sans);letter-spacing:.2em}
 mark{background:none;color:var(--acc);box-shadow:inset 0 -1px 0 var(--acc)}
